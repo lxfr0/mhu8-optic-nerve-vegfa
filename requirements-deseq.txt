@@ -1,0 +1,16 @@
+# Separate from requirements.txt on purpose: pydeseq2 needs numpy>=2,
+# which conflicts with numpy==1.26.4 pinned in requirements.txt (and by the
+# sibling NASAProject repo). Install into an isolated .venv, never globally
+# — see README "Setup" and "Technical corrections" (an earlier global
+# install of pydeseq2 broke NASAProject's pinned numpy and had to be
+# reverted).
+#
+#   python -m venv .venv
+#   ./.venv/Scripts/python.exe -m pip install -r requirements-deseq.txt
+#
+# Used by: src/deseq_reanalysis.py, src/deseq_panel_screen.py
+pydeseq2==0.5.4
+pandas==3.0.3
+numpy==2.5.1
+scipy==1.18.0
+statsmodels==0.14.6
