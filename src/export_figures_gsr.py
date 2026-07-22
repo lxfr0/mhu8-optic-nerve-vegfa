@@ -9,20 +9,23 @@ Run:
 Outputs (results/figures/):
     gsr_fig1_workflow.png            (sample-flow diagram)
     gsr_fig2_panel_screen.png        (forest plot, top genes by tissue)
-    gsr_fig3_vegfa_boxplot.png       (copy of deepdive_vegfa_optic_nerve_boxplot.png)
+    gsr_fig3_vegfa_boxplot.png       (two-panel: per-sample boxplot + 3-way sensitivity forest plot)
     gsr_fig4_qc_sensitivity.png      (forest plot, all-samples vs QC-filtered)
     gsr_fig5_paired_interaction.png  (Vegfa only; primary+secondary model p-values)
     gsr_figS1_cbs_paired_interaction.png  (Cbs, supplementary)
     gsr_figS2_pca.png                (sample-level PCA, both tissues, QC-flagged marked)
     gsr_figS3_ag_contrasts.png       (all 5 AG contrasts, Vegfa, with equivalence bands)
 """
-import shutil
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gene_deepdive as gd
 
 TABLES_DIR = Path("results/tables")
 FIGURES_DIR = Path("results/figures")
@@ -85,8 +88,14 @@ def fig1_workflow():
     box(5.0, 2.1, 6.6, 0.7,
         "Secondary: QC sensitivity, cell-composition check, DESeq2 leave-one-out", fontsize=8.5)
     box(5.0, 1.1, 6.6, 0.7,
-        "AG sensitivity: equivalence test, 1G-vs-uG contrast (all 5 arms)", fontsize=8.5)
-    for y0, y1 in [(4.15, 3.45), (2.75, 2.45), (1.75, 1.45)]:
+        "AG sensitivity: graded contrasts plus 1G AG-versus-ground TOST", fontsize=8.5)
+    # Primary analysis (Ground vs uG) is fed specifically by the Ground and
+    # uG arms, not the whole row -- drawn as two explicit converging arrows
+    # rather than one central arrow, which would sit directly beneath 0.33G
+    # (xs[2]==5.0) and visually misattribute it to the primary comparison.
+    arrow(xs[0], 4.15, 4.4, 3.45, color="#898781")
+    arrow(xs[1], 4.15, 5.6, 3.45, color="#898781")
+    for y0, y1 in [(2.75, 2.45), (1.75, 1.45)]:
         arrow(5.0, y0, 5.0, y1, color="#898781")
 
     box(5.0, 0.1, 3.2, 0.5, "Future validation: protein and\nmatched ocular phenotype",
@@ -99,14 +108,16 @@ def fig1_workflow():
     plt.close(fig)
 
 
-def fig2_panel_screen(top_n=15):
+def fig2_panel_screen(top_n=10):
     """Forest plot (log2FC + 95% CI) of the top genes per tissue by raw
     p-value, colored by panel-FDR significance. Replaces the earlier
     -log10(p) ranked-bar version per external review: p-value bars
     emphasize significance, not the size of the estimated effect, and the
     full 48/47-gene ranking is dense enough to belong in the supplement
-    rather than the main text."""
-    fig, axes = plt.subplots(1, 2, figsize=(10, 6.5), facecolor=BG)
+    rather than the main text. Shows the top 10 (not 15) genes per tissue,
+    at a wider figure size, so gene-symbol labels stay legible at
+    print width; full ranking in Supplementary Table S1B."""
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 6.5), facecolor=BG)
     for ax, tissue, title in zip(axes, ["optic_nerve", "retina"], ["Optic nerve", "Retina"]):
         df = pd.read_csv(TABLES_DIR / f"deseq_panel_screen_{tissue}.csv")
         sub = df[df["contrast"] == "uG_vs_Ground"].dropna(subset=["pvalue", "lfcSE"]).copy()
@@ -122,13 +133,14 @@ def fig2_panel_screen(top_n=15):
         ax.scatter(sub["log2FoldChange"], y, color=colors, s=32, zorder=4)
         ax.axvline(0, color="#898781", linewidth=0.8, linestyle=(0, (3, 3)), zorder=2)
         ax.set_yticks(y)
-        ax.set_yticklabels(sub["SYMBOL"], fontsize=9, style="italic")
-        ax.set_xlabel("log2FC (microgravity vs Ground), 95% CI", fontsize=9)
+        ax.set_yticklabels(sub["SYMBOL"], fontsize=11, style="italic")
+        ax.set_xlabel("log2FC (microgravity vs Ground), 95% CI", fontsize=9.5)
+        ax.tick_params(axis="x", labelsize=9)
         n_sig = int((df[df["contrast"] == "uG_vs_Ground"]["significant_panel_FDR05"]).sum())
         n_total = int(df[df["contrast"] == "uG_vs_Ground"]["pvalue"].notna().sum())
         ax.set_title(f"{title}: top {len(sub)} of {n_total} testable genes by p\n"
-                     f"({n_sig} panel-FDR-significant of {n_total}; full ranking in Supplementary Table S1)",
-                     fontsize=9, loc="left")
+                     f"({n_sig} panel-FDR-significant of {n_total}; full ranking in Supplementary Table S1B)",
+                     fontsize=9.5, loc="left")
         ax.grid(axis="x", color="#e1e0d9", linewidth=0.7, zorder=0)
         ax.set_axisbelow(True)
         for spine in ["top", "right", "left"]:
@@ -137,6 +149,95 @@ def fig2_panel_screen(top_n=15):
     fig.suptitle("Candidate panel screen, both tissues", fontsize=11, y=1.02)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "gsr_fig2_panel_screen.png", dpi=300, facecolor=BG, bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig3_vegfa_panels():
+    """Two-panel Figure 3. Panel A: the original per-sample, five-group
+    Vegfa boxplot/stripplot (same data and QC-flag marking as
+    gene_deepdive.plot_gene, redrawn into a subplot rather than copying the
+    standalone deep-dive PNG). Panel B: forest plot of the optic-nerve
+    Vegfa uG-vs-Ground DESeq2 estimate under three sample-inclusion
+    definitions (all samples, RNA-integrity-filtered, low-input-filtered),
+    added per external review to show the effect estimate directly rather
+    than requiring the reader to compare numbers across three places in the
+    text. Deliberately does not mix these DESeq2 single-tissue estimates
+    with the VST-scale tissue-interaction estimates (Fig. 4/Table 1) on the
+    same axis, since the two are not on a directly comparable scale."""
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.4), facecolor=BG,
+                              gridspec_kw={"width_ratios": [1.1, 1.2]})
+
+    # --- Panel A: five-group boxplot/stripplot (mirrors gene_deepdive.plot_gene) ---
+    axA = axes[0]
+    axA.set_facecolor(BG)
+    pv = gd.per_sample_values("Vegfa", "optic_nerve")
+    order = [label for label, _ in gd.GROUP_LABELS]
+    import seaborn as sns
+    sns.boxplot(data=pv, x="group_label", y="expr", order=order, ax=axA,
+                color=NEUTRAL, showfliers=False)
+    pv["qc_flagged"] = pv["sample"].isin(gd.QC_FLAGGED_SAMPLES)
+    x_pos = {label: i for i, label in enumerate(order)}
+    rng = np.random.default_rng(0)
+    for _, row in pv.iterrows():
+        jitter = rng.uniform(-0.15, 0.15)
+        flagged = row["qc_flagged"]
+        axA.scatter(x_pos[row["group_label"]] + jitter, row["expr"],
+                    color="#c0392b" if flagged else ACCENT,
+                    marker="X" if flagged else "o",
+                    s=70 if flagged else 45,
+                    edgecolor="black" if flagged else "none",
+                    linewidth=0.8, zorder=5)
+    from matplotlib.lines import Line2D
+    handle = Line2D([0], [0], marker="X", color="w", markerfacecolor="#c0392b",
+                    markeredgecolor="black", markersize=9, linestyle="")
+    axA.legend([handle], ["QC-flagged (RINe<5 or unmeasured)"],
+               loc="best", fontsize=8, frameon=False)
+    axA.set_title("A", fontsize=12, loc="left", fontweight="bold")
+    axA.set_xlabel("")
+    axA.set_ylabel("tximport/DESeq2 normalized counts", fontsize=9)
+    axA.tick_params(axis="both", labelsize=9)
+    for spine in ["top", "right"]:
+        axA.spines[spine].set_visible(False)
+
+    # --- Panel B: forest plot, three sample-inclusion definitions ---
+    axB = axes[1]
+    axB.set_facecolor(BG)
+    all_df = pd.read_csv(TABLES_DIR / "deseq2_genelab_replicate_optic_nerve_contrasts.csv")
+    qc_df = pd.read_csv(TABLES_DIR / "deseq2_genelab_replicate_optic_nerve_QCFILTERED_contrasts.csv")
+    lowinput_df = pd.read_csv(TABLES_DIR / "deseq2_lowinput_filtered_sensitivity.csv")
+
+    def deseq_row(df, contrast_col="contrast", contrast_val="uG_vs_Ground"):
+        return df[df[contrast_col] == contrast_val].iloc[0]
+
+    ensembl_vegfa = "ENSMUSG00000023951"
+    r_all = deseq_row(all_df[all_df["ENSEMBL"] == ensembl_vegfa])
+    r_qc = deseq_row(qc_df[qc_df["ENSEMBL"] == ensembl_vegfa])
+    r_low = deseq_row(lowinput_df[(lowinput_df["gene"] == "VEGFA") &
+                                   (lowinput_df["tissue"] == "optic nerve")])
+
+    rows = [
+        ("All samples\n(model N=35; Ground/uG=12/5)", r_all["log2FoldChange"], r_all["lfcSE"]),
+        ("RNA-integrity-filtered\n(model N=32; Ground/uG=12/4)", r_qc["log2FoldChange"], r_qc["lfcSE"]),
+        ("Low-input-filtered\n(model N=28; Ground/uG=11/4)", r_low["log2FoldChange"], r_low["lfcSE"]),
+    ]
+    y = np.arange(len(rows))[::-1]
+    for yi, (label, lfc, se) in zip(y, rows):
+        ci_lo, ci_hi = lfc - 1.96 * se, lfc + 1.96 * se
+        axB.hlines(yi, ci_lo, ci_hi, color=ACCENT, linewidth=2, zorder=3)
+        axB.scatter(lfc, yi, color=ACCENT, s=60, zorder=4, edgecolor="black", linewidth=0.5)
+    axB.axvline(0, color="#898781", linewidth=0.8, linestyle=(0, (3, 3)), zorder=2)
+    axB.set_yticks(y)
+    axB.set_yticklabels([label for label, _, _ in rows], fontsize=10)
+    axB.set_xlabel("Vegfa log2FC\n(uG vs Ground), 95% CI", fontsize=9)
+    axB.set_title("B", fontsize=12, loc="left", fontweight="bold")
+    axB.tick_params(axis="x", labelsize=9)
+    axB.grid(axis="x", color="#e1e0d9", linewidth=0.7, zorder=0)
+    axB.set_axisbelow(True)
+    for spine in ["top", "right", "left"]:
+        axB.spines[spine].set_visible(False)
+
+    fig.tight_layout()
+    fig.savefig(FIGURES_DIR / "gsr_fig3_vegfa_boxplot.png", dpi=300, facecolor=BG, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -313,9 +414,17 @@ def figS3_ag_contrasts():
     contrast's own panel-level BH correction, per the multiplicity
     disclosure in main-text Limitations), with the two TOST equivalence
     margins shown as shaded bands around the 1G-vs-Ground contrast --
-    the one contrast an equivalence claim is actually about."""
+    the one contrast an equivalence claim is actually about. A second,
+    offset line at that row shows the actual Welch-model TOST mean
+    difference and 90% CI (Supplementary Table S4) -- external review
+    noted the DESeq2 95% CI shown for all five contrasts is a different
+    model/interval than the one formal equivalence inference used, so
+    both are now shown explicitly rather than implying the DESeq2 CI
+    was the TOST interval."""
     df = pd.read_csv(TABLES_DIR / "deseq_panel_screen_optic_nerve.csv")
     row = df[df["SYMBOL"] == "Vegfa"].set_index("contrast")
+    tost = pd.read_csv(TABLES_DIR / "equivalence_test_vegfa_optic_nerve.csv")
+    tost_1g = tost[tost["comparison"].str.startswith("1G(AG) vs Ground")].iloc[0]
 
     contrasts = [
         ("uG_vs_Ground", "uG vs Ground"),
@@ -350,16 +459,21 @@ def figS3_ag_contrasts():
         color = ACCENT if q < 0.05 else NEUTRAL
         ax.hlines(yi, ci_lo, ci_hi, color=color, linewidth=2, zorder=3)
         ax.scatter(lfc, yi, color=color, s=60, zorder=4, edgecolor="black", linewidth=0.5)
-        ax.text(ci_hi + 0.12, yi, f"q={q:.3g}", va="center", fontsize=8, color=color)
+        ax.text(ci_hi + 0.12, yi, f"q={q:.3g}", va="center", fontsize=8.5, color="#3a3a3a")
+        if key == "1G_AG_vs_Ground":
+            yi_tost = yi - 0.22
+            t_lo, t_hi, t_mid = tost_1g["ci90_lo"], tost_1g["ci90_hi"], tost_1g["mean_diff"]
+            ax.hlines(yi_tost, t_lo, t_hi, color="#7a4fa3", linewidth=2, zorder=3,
+                      linestyle=(0, (4, 2)))
+            ax.scatter(t_mid, yi_tost, marker="D", color="#7a4fa3", s=36, zorder=4,
+                       edgecolor="black", linewidth=0.5,
+                       label="TOST Welch-model mean diff, 90% CI (Supp. Table S4)")
 
     ax.axvline(0, color="#898781", linewidth=0.8, linestyle=(0, (3, 3)), zorder=2)
     ax.set_yticks(y)
     ax.set_yticklabels([label for _, label in contrasts], fontsize=10)
-    ax.set_xlabel("Vegfa log2FC, optic nerve, 95% CI", fontsize=9)
-    ax.set_title("Optic-nerve Vegfa contrasts\n"
-                 "Shaded bands: exploratory equivalence margins around log2FC=0, shown "
-                 "at the 1G-vs-Ground row",
-                 fontsize=9.5, loc="left")
+    ax.set_xlabel("Log2-scale effect estimate", fontsize=9)
+    ax.set_title("Optic-nerve Vegfa contrasts", fontsize=9.5, loc="left")
     ax.legend(frameon=False, fontsize=7.5, loc="upper left", bbox_to_anchor=(0, -0.15))
     ax.grid(axis="x", color="#e1e0d9", linewidth=0.7, zorder=0)
     ax.set_axisbelow(True)
@@ -376,11 +490,8 @@ def main():
     print("wrote gsr_fig1_workflow.png")
     fig2_panel_screen()
     print("wrote gsr_fig2_panel_screen.png")
-    src = FIGURES_DIR / "deepdive_vegfa_optic_nerve_boxplot.png"
-    dst = FIGURES_DIR / "gsr_fig3_vegfa_boxplot.png"
-    if src.exists():
-        shutil.copy(src, dst)
-        print("wrote gsr_fig3_vegfa_boxplot.png (copied from deep dive)")
+    fig3_vegfa_panels()
+    print("wrote gsr_fig3_vegfa_boxplot.png")
     fig4_qc_sensitivity()
     print("wrote gsr_fig4_qc_sensitivity.png")
     fig5_paired_interaction()

@@ -1,10 +1,33 @@
-# NASA OSDR Neuro-Ocular (SANS) Biomarker Project
+# NASA OSDR Neuro-Ocular (SANS) Reanalysis Project
 
 Reanalysis of public NASA Open Science Data Repository (OSDR) studies to
-generate a testable hypothesis about molecular drivers of Spaceflight-
+identify a candidate molecular signal associated with Spaceflight-
 Associated Neuro-Ocular Syndrome (SANS) — the optic disc edema, choroidal
 folds, and globe flattening seen in long-duration astronauts, thought to be
-driven by cephalad (headward) fluid shift under microgravity.
+driven by cephalad (headward) fluid shift under microgravity. Following
+the submitted manuscript, this project deliberately uses "SANS-relevant
+candidate," not "biomarker" or "molecular driver": no SANS phenotype was
+measured in these animals, so nothing here is validated as a correlate of
+SANS severity (see "Current status" below).
+
+## Current status
+
+The analysis in this repository is complete and underlies a manuscript
+submitted to *Life Sciences in Space Research* (LaTeX source, figures, and
+supplementary material are in the private `manuscript/` directory, not
+committed here — see Data Availability in the manuscript itself). The
+headline result: optic-nerve *Vegfa* was lower under flight microgravity
+than ground (log2FC = -1.16, panel q = 0.008, transcriptome-wide
+padj = 0.026), robust across RNA-integrity-filtered, low-input-filtered,
+and leave-one-out sensitivity checks, with little estimated change in
+retina (log2FC = -0.08); a repeated-measures, full-panel, mouse-blocked
+interaction model supports a larger optic-nerve than retinal response
+(panel q = 0.009); full 1G artificial gravity shifted the estimate toward
+ground without establishing equivalence (TOST, two exploratory margins,
+neither satisfied). The phase-by-phase log below predates this final
+LaTeX submission stage and documents how the analysis and its reporting
+evolved; where it conflicts with the numbers above, trust the numbers
+above.
 
 Separate project/repo from `../NASAProject` (bone-loss/IGFBP2 work) — no
 shared code or data beyond generic, domain-agnostic helpers copied over
@@ -617,15 +640,20 @@ as `[AUTHOR: ...]` placeholders rather than fabricated.
   Added a Cook's-distance-is-not-a-quality-score caveat to Supplementary
   Table S2.
 
-**Left unverified, not fabricated:** a specific 7-sample list of
-optic-nerve libraries reportedly under 30ng RNA input with no ERCC QC
-(our local metadata has RINe and read depth only, no RNA-input quantity
-and no per-sample ERCC pass/fail field), and the exact centrifuge rpm for
-each artificial-gravity level. Both are marked `[AUTHOR: ...]` in the
-manuscript text pending a source. The three most extreme PCA outliers in
-the optic-nerve 0.33G group (FLT02, FLT10, FLT18, by PC2 magnitude) *were*
-confirmed directly from `results/tables/qc_optic_nerve_pca.csv`, already
-computed in Phase 2.
+**Left unverified at this point in the project, later resolved:** a
+specific list of optic-nerve libraries reportedly under 30ng RNA input,
+and the exact centrifuge rpm for each artificial-gravity level. At this
+phase our local metadata pull had RINe and read depth only. The RNA-input
+figure was later found directly in each tissue's own ISA-Tab
+`i_Investigation.txt` file (seven optic-nerve libraries, two retinal
+libraries under 30ng against a ~100ng target) and used for the low-input
+sensitivity analysis in the submitted manuscript (Supplementary Table
+S13); a per-sample ERCC pass/fail call was never found in the deposited
+metadata and is disclosed as unavailable, not left as an author
+placeholder. The centrifuge rpm figure was never found and is not in the
+manuscript. The three most extreme PCA outliers in the optic-nerve 0.33G
+group (FLT02, FLT10, FLT18, by PC2 magnitude) *were* confirmed directly
+from `results/tables/qc_optic_nerve_pca.csv`, already computed in Phase 2.
 
 **Deferred at the end of Phase 6, done in Phase 7 below:** the review's
 top-priority ask — a true repeated-measures, full-panel tissue-interaction
@@ -1126,10 +1154,13 @@ Outputs in `results/tables/` and `results/figures/`.
 2. Larger artificial-gravity cohort, guided by a formal power/precision
    calculation, to resolve the still-unequivocal AG-restoration question
    (Phase 4) — requires new animals/data, not analysis of the existing set.
-3. Per-sample RNA-input quantity and ERCC pass/fail data, and exact
-   centrifuge rpm per artificial-gravity level — not available in the
-   metadata used for this analysis; see Phase 6 for what was left as
-   `[AUTHOR: ...]` placeholders instead of being fabricated.
+3. Per-sample RNA-input quantity was later found in each tissue's own
+   ISA-Tab `i_Investigation.txt` file and used for the submitted
+   manuscript's low-input sensitivity analysis (Supplementary Table S13);
+   this item is resolved, not remaining. Per-sample ERCC pass/fail data and
+   the exact centrifuge rpm per artificial-gravity level were never found
+   in the deposited metadata and remain genuinely unavailable, disclosed as
+   such in the manuscript rather than left as author placeholders.
 4. Per-gene panel citations beyond the module-level references now in
    Table S1A; a competitive gene-set method accounting for inter-gene
    correlation for the two module tests (expression-matching was added
