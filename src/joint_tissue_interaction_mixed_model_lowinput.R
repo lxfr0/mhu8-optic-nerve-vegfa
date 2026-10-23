@@ -100,16 +100,19 @@ fe <- fixef(m)
 int_name <- names(fe)[grepl(":", names(fe))]
 est <- unname(fe[int_name])
 se <- sqrt(diag(vcov(m)))[int_name]
+tcrit <- qt(0.975, df = as.numeric(int_row$DenDF))
+ci_lo <- est - tcrit * se
+ci_hi <- est + tcrit * se
 
 cat("\n=== Vegfa interaction, low-input mice excluded (n=", length(unique(coldata$mouse)), " mice) ===\n", sep = "")
-cat(sprintf("Estimate=%.4f, SE=%.4f, 95%% CI [%.4f, %.4f]\n", est, se, est - 1.96 * se, est + 1.96 * se))
+cat(sprintf("Estimate=%.4f, SE=%.4f, 95%% CI [%.4f, %.4f]\n", est, se, ci_lo, ci_hi))
 cat(sprintf("F=%.4f, df=%s,%s, p=%.5g\n", int_row$`F value`, int_row$NumDF, int_row$DenDF, int_row$`Pr(>F)`))
 cat(sprintf("Singular fit: %s\n", isSingular(m)))
 
 out <- data.frame(
   gene = "Vegfa", n_mice = length(unique(coldata$mouse)),
   interaction_estimate = est, interaction_se = se,
-  interaction_ci_lo = est - 1.96 * se, interaction_ci_hi = est + 1.96 * se,
+  interaction_ci_lo = ci_lo, interaction_ci_hi = ci_hi,
   interaction_F = int_row$`F value`, interaction_df1 = int_row$NumDF,
   interaction_df2 = int_row$DenDF, interaction_p = int_row$`Pr(>F)`,
   is_singular = isSingular(m)

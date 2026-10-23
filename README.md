@@ -5,6 +5,13 @@ to identify a candidate molecular signal associated with Spaceflight-
 Associated Neuro-Ocular Syndrome (SANS) — the optic disc edema, choroidal
 folds, and globe flattening seen in long-duration astronauts.
 
+## Versioned manuscript snapshot
+
+The analysis state supporting the submission-ready manuscript is tagged
+[`v1.0.0`](https://github.com/lxfr0/mhu8-optic-nerve-vegfa/tree/v1.0.0)
+(23 October 2026). The tag fixes the code version; source data remain available
+from NASA OSDR under OSD-758 and OSD-759 and are not redistributed here.
+
 ## What this repo contains
 
 Analysis code (Python + R) for a paired retina / optic-nerve reanalysis of
@@ -33,7 +40,7 @@ This is a secondary analysis: no new animal experimentation, no SANS
 phenotype measured, and nothing here is a validated biomarker — it
 nominates a candidate for future protein-level and phenotype validation.
 Full methods, all sensitivity analyses, and the complete supplementary
-material are in the submitted manuscript (not in this repo).
+material are in the submission-ready manuscript (not in this repo).
 
 ## Repo layout
 
@@ -77,6 +84,9 @@ The authoritative DESeq2/tximport and mixed-model analyses run in R
 ```
 Rscript src/deseq2_genelab_replicate.R
 Rscript src/paired_mixed_model.R
+Rscript src/joint_tissue_interaction_mixed_model.R
+Rscript src/joint_tissue_interaction_mixed_model_AG.R
+Rscript src/joint_tissue_interaction_mixed_model_lowinput.R
 ```
 
 Data is downloaded, not committed — pull the ISA metadata and per-sample
@@ -84,5 +94,5 @@ RSEM files with `src/download_osdr.py` before running anything above.
 
 ## Status
 
-Analysis complete; manuscript submitted to *Life Sciences in Space
-Research*.
+Analysis complete; manuscript prepared for submission to *Life Sciences in
+Space Research*.

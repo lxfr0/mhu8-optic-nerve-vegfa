@@ -147,16 +147,17 @@ for (i in seq_len(nrow(panel))) {
   }
   int_row <- an[grepl(":", rownames(an)), ]
 
-  # Interaction coefficient (estimate, SE, Wald 95% CI) -- external review
-  # correctly noted the F/p/q-only table doesn't say direction or magnitude.
+  # Interaction coefficient and a two-sided 95% CI using the same
+  # Satterthwaite denominator df as the reported F test.
   fe <- fixef(m)
   int_name <- names(fe)[grepl(":", names(fe))]
   est <- se <- ci_lo <- ci_hi <- NA
   if (length(int_name) == 1) {
     est <- unname(fe[int_name])
     se <- sqrt(diag(vcov(m)))[int_name]
-    ci_lo <- est - 1.96 * se
-    ci_hi <- est + 1.96 * se
+    tcrit <- qt(0.975, df = as.numeric(int_row$DenDF))
+    ci_lo <- est - tcrit * se
+    ci_hi <- est + tcrit * se
   }
 
   results_rows[[sym]] <- data.frame(

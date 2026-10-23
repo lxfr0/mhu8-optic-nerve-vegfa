@@ -153,8 +153,9 @@ for (i in seq_len(nrow(panel))) {
   if (length(int_name) == 1) {
     est <- unname(fe[int_name])
     se <- sqrt(diag(vcov(m)))[int_name]
-    ci_lo <- est - 1.96 * se
-    ci_hi <- est + 1.96 * se
+    tcrit <- qt(0.975, df = as.numeric(int_row$DenDF))
+    ci_lo <- est - tcrit * se
+    ci_hi <- est + tcrit * se
   }
 
   results_rows[[sym]] <- data.frame(
