@@ -7,7 +7,7 @@ folds, and globe flattening seen in long-duration astronauts.
 
 ## Versioned manuscript snapshot
 
-The analysis state supporting the submission-ready manuscript is tagged
+The analysis state supporting the submitted manuscript is tagged
 [`v1.0.0`](https://github.com/lxfr0/mhu8-optic-nerve-vegfa/tree/v1.0.0)
 (23 October 2026). The tag fixes the code version; source data remain available
 from NASA OSDR under OSD-758 and OSD-759 and are not redistributed here.
@@ -40,7 +40,7 @@ This is a secondary analysis: no new animal experimentation, no SANS
 phenotype measured, and nothing here is a validated biomarker — it
 nominates a candidate for future protein-level and phenotype validation.
 Full methods, all sensitivity analyses, and the complete supplementary
-material are in the submission-ready manuscript (not in this repo).
+material are in the submitted manuscript (not in this repo).
 
 ## Repo layout
 
@@ -94,5 +94,4 @@ RSEM files with `src/download_osdr.py` before running anything above.
 
 ## Status
 
-Analysis complete; manuscript prepared for submission to *Life Sciences in
-Space Research*.
+Analysis complete; manuscript submitted to *Gravitational and Space Research*.
